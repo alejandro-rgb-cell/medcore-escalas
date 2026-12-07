@@ -1,0 +1,15 @@
+:root {
+    --primary: #0f766e;
+    --primary-hover: #115e59;
+    --accent: #0284c7;
+    --sidebar-bg: #0f172a;
+    --bg-app: #f1f5f9;
+    --card-bg: #ffffff;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', system-ui, sans-serif; color: var(--text-main); background: var(--bg-app); }

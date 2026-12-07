@@ -1,0 +1,32 @@
+[2026-12-07 11:00:33] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: ceo (CEO) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Dr. Director General (CEO)
+[2026-12-07 11:17:53] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: ceo (CEO) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:17:57] [ADVERTENCIA] [AUTH        ] [LOGIN_FALLIDO         ] Usuario: ususario.vencido (SIN_ROL) | IP: 127.0.0.1 | Detalle: Intento fallido de inicio de sesión para el usuario 'ususario.vencido'
+[2026-12-07 11:18:02] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Dra. Lucía Paredes (Free Vencido)
+[2026-12-07 11:19:17] [INFO       ] [PAGOS       ] [PAGO_EXITOSO          ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #6 | Detalle: Plan PLAN_MENSUAL (50.00 Bs) | Método: QR_SIMPLE | Ref: QR-GGBVUECN | Tx: MC-20261207-7F7F84
+[2026-12-07 11:20:38] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:20:45] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Lic. Diego Alejandro Apaza
+[2026-12-07 11:21:16] [INFO       ] [EVALUACIONES] [VER_FICHA_CLINICA     ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | ID_Ref: #29 | Detalle: Apertura de ficha clínica de evaluación #29
+[2026-12-07 11:21:19] [INFO       ] [EVALUACIONES] [IMPRIMIR_FICHA_PDF    ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | ID_Ref: #29 | Detalle: Generación / impresión de reporte clínico PDF de evaluación #29
+[2026-12-07 11:23:32] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:23:42] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Dra. Lucía Paredes (Free Vencido)
+[2026-12-07 11:38:08] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:38:14] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Lic. Diego Alejandro Apaza
+[2026-12-07 11:38:54] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:39:00] [ADVERTENCIA] [AUTH        ] [LOGIN_FALLIDO         ] Usuario: ususario.vencido (SIN_ROL) | IP: 127.0.0.1 | Detalle: Intento fallido de inicio de sesión para el usuario 'ususario.vencido'
+[2026-12-07 11:39:06] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Dra. Lucía Paredes (Free Vencido)
+[2026-12-07 11:42:12] [INFO       ] [EVALUACIONES] [VER_FICHA_CLINICA     ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #24 | Detalle: Apertura de ficha clínica de evaluación #24
+[2026-12-07 11:42:15] [INFO       ] [EVALUACIONES] [VER_FICHA_CLINICA     ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #24 | Detalle: Apertura de ficha clínica de evaluación #24
+[2026-12-07 11:42:17] [INFO       ] [EVALUACIONES] [IMPRIMIR_FICHA_PDF    ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #24 | Detalle: Generación / impresión de reporte clínico PDF de evaluación #24
+[2026-12-07 11:42:24] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: usuario.vencido (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:42:29] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Lic. Diego Alejandro Apaza
+[2026-12-07 11:43:30] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:43:38] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: usuario.free (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Lic. Marcos Villarroel (Free Activo)
+[2026-12-07 11:43:43] [INFO       ] [EVALUACIONES] [VER_FICHA_CLINICA     ] Usuario: usuario.free (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #17 | Detalle: Apertura de ficha clínica de evaluación #17
+[2026-12-07 11:43:45] [INFO       ] [EVALUACIONES] [IMPRIMIR_FICHA_PDF    ] Usuario: usuario.free (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #17 | Detalle: Generación / impresión de reporte clínico PDF de evaluación #17
+[2026-12-07 11:44:46] [INFO       ] [EVALUACIONES] [CREAR_EVALUACION      ] Usuario: usuario.free (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #30 | Detalle: Escala GLASGOW (9 pts - AMARILLO) aplicada a Juancito Pinto (CI 1234567)
+[2026-12-07 11:44:56] [INFO       ] [EVALUACIONES] [VER_FICHA_CLINICA     ] Usuario: usuario.free (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #30 | Detalle: Apertura de ficha clínica de evaluación #30
+[2026-12-07 11:44:58] [INFO       ] [EVALUACIONES] [IMPRIMIR_FICHA_PDF    ] Usuario: usuario.free (USUARIO_COMUN) | IP: 127.0.0.1 | ID_Ref: #30 | Detalle: Generación / impresión de reporte clínico PDF de evaluación #30
+[2026-12-07 11:45:06] [INFO       ] [AUTH        ] [LOGOUT                ] Usuario: usuario.free (USUARIO_COMUN) | IP: 127.0.0.1 | Detalle: Cierre de sesión manual
+[2026-12-07 11:45:10] [INFO       ] [AUTH        ] [LOGIN_OK              ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Inicio de sesión exitoso de Lic. Diego Alejandro Apaza
+[2026-12-07 11:55:59] [INFO       ] [AUDITORIA   ] [DESCARGAR_TXT         ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Descarga del archivo de auditoría auditoria_2026-12-07.txt
+[2026-12-07 11:56:32] [INFO       ] [AUDITORIA   ] [DESCARGAR_TXT         ] Usuario: admin (ADMIN) | IP: 127.0.0.1 | Detalle: Descarga del archivo de auditoría auditoria_2026-12-07.txt

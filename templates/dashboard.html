@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedCore | Sistema Clínico</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/variables.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
+    <style>
+        .log-console {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.8rem;
+            padding: 1rem;
+            border-radius: 10px;
+            max-height: 460px;
+            overflow-y: auto;
+            line-height: 1.55;
+        }
+        .log-line { padding: 0.25rem 0.4rem; border-bottom: 1px solid #1e293b; white-space: pre-wrap; word-break: break-word; }
+        .log-CRITICO { color: #fca5a5; background: rgba(220, 38, 38, 0.14); }
+        .log-ADVERTENCIA { color: #fde047; }
+        .log-INFO { color: #86efac; }
+
+        .pay-method-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0.75rem 0 1rem; }
+        .pay-tab {
+            padding: 0.65rem; border: 1px solid #cbd5e1; border-radius: 8px;
+            background: #f8fafc; font-weight: 600; font-size: 0.84rem; cursor: pointer; text-align: center;
+        }
+        .pay-tab.active { background: #0f766e; color: white; border-color: #0f766e; }
+
+        @media print {
+            body.imprimiendo-recibo * {
+                visibility: hidden !important;
+            }
+            body.imprimiendo-recibo #modal-recibo,
+            body.imprimiendo-recibo #modal-recibo *,
+            body.imprimiendo-recibo #contenido-recibo,
+            body.imprimiendo-recibo #contenido-recibo * {
+                visibility: visible !important;
+            }
+            body.imprimiendo-recibo #modal-recibo {
+                position: fixed !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                background: #ffffff !important;
+                display: block !important;
+                padding: 1.5rem !important;
+            }
+            body.imprimiendo-recibo #modal-recibo .modal-box {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            body.imprimiendo-recibo .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="brand"><i class='bx bx-pulse'></i><span>MedCore <strong>SQL</strong></span></div>
+        <nav class="nav-menu">
+            <button class="nav-btn active" onclick="cambiarSeccion('panel', this)"><i class='bx bx-grid-alt'></i> Panel General</button>
+            <button class="nav-btn" onclick="cambiarSeccion('calculadora', this)"><i class='bx bx-calculator'></i> Calculadora Escalas</button>
+            <button class="nav-btn" onclick="cambiarSeccion('historial', this)"><i class='bx bx-history'></i> Historial y Filtros</button>
+            <button class="nav-btn" onclick="cambiarSeccion('pacientes', this)"><i class='bx bx-user-pin'></i> Pacientes (BD)</button>
+            <button class="nav-btn" onclick="cambiarSeccion('guia', this)"><i class='bx bx-book-open'></i> Guía de Escalas</button>
+
+            {% if rol == 'USUARIO_COMUN' %}
+            <button class="nav-btn" onclick="cambiarSeccion('suscripcion', this)"><i class='bx bx-credit-card'></i> Mi Plan y Pagos</button>
+            {% endif %}
+
+            {% if rol in ['ADMIN', 'CEO'] %}
+            <button class="nav-btn" onclick="cambiarSeccion('usuarios', this)"><i class='bx bx-shield-quarter'></i> Usuarios y Planes</button>
+            <button class="nav-btn" onclick="cambiarSeccion('auditoria', this)"><i class='bx bx-file-find'></i> Auditoría (.txt)</button>
+            {% endif %}
+
+            {% if rol == 'CEO' %}
+            <button class="nav-btn" onclick="cambiarSeccion('ceo', this)"><i class='bx bx-line-chart'></i> Panel Ejecutivo CEO</button>
+            {% endif %}
+        </nav>
+
+        <div style="border-top:1px solid #1e293b; padding-top:1rem;">
+            <small style="color:#4ade80; display:block; margin-bottom:0.75rem;"><i class='bx bxs-data'></i> SQL Server: Conectado</small>
+            <a href="/logout" style="color:#f87171; text-decoration:none; font-size:0.9rem; font-weight:600; display:flex; align-items:center; gap:0.4rem;">
+                <i class='bx bx-log-out'></i> Cerrar Sesión
+            </a>
+        </div>
+    </aside>
+
+    <!-- PANEL DERECHO -->
+    <div class="main-panel">
+        <header class="topbar">
+            <div>
+                <h2 id="titulo-vista">Panel General</h2>
+                <small style="color:#64748b;">Servicio: {{ servicio }}</small>
+            </div>
+            <div style="display:flex; align-items:center; gap:1rem;">
+                {% if rol in ['ADMIN', 'CEO'] %}
+                    <span class="badge VERDE"><i class='bx bx-crown'></i> ROL: {{ rol }} (Acceso Ilimitado)</span>
+                {% elif acceso_calculadoras %}
+                    <span class="badge AMARILLO"><i class='bx bx-time'></i> {{ tipo_plan }}: {{ dias_restantes }} días restantes</span>
+                {% else %}
+                    <span class="badge ROJO"><i class='bx bx-lock'></i> PERIODO FREE EXPIRADO</span>
+                {% endif %}
+
+                <div style="text-align:right;">
+                    <strong>{{ usuario }}</strong><br>
+                    <small style="color:#64748b;">Matrícula: {{ matricula }}</small>
+                </div>
+            </div>
+        </header>
+
+        <main class="workspace">
+            <!-- 1. PANEL GENERAL -->
+            <section id="sec-panel" class="view active">
+                <div class="grid-4">
+                    <div class="kpi-box"><div class="kpi-icon ic-teal"><i class='bx bx-file'></i></div><div><small>Evaluaciones</small><h2 id="kpi-eval">0</h2></div></div>
+                    <div class="kpi-box"><div class="kpi-icon ic-blue"><i class='bx bx-user'></i></div><div><small>Pacientes</small><h2 id="kpi-pac">0</h2></div></div>
+                    <div class="kpi-box"><div class="kpi-icon ic-red"><i class='bx bx-error-circle'></i></div><div><small>Riesgo Alto (Rojo)</small><h2 id="kpi-rojo">0</h2></div></div>
+                    <div class="kpi-box"><div class="kpi-icon ic-amber"><i class='bx bx-error'></i></div><div><small>Riesgo Moderado</small><h2 id="kpi-amarillo">0</h2></div></div>
+                </div>
+
+                <div class="grid-charts">
+                    <div class="card">
+                        <h3 style="margin-bottom:0.8rem;">Distribución por Nivel de Riesgo</h3>
+                        <div class="chart-container"><canvas id="chart-riesgos"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom:0.8rem;">Frecuencia por Escala Clínica</h3>
+                        <div class="chart-container"><canvas id="chart-escalas"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                        <h3>Últimas Valoraciones Clínicas</h3>
+                        <button class="pill-btn active" onclick="cambiarSeccion('calculadora', document.querySelectorAll('.nav-btn')[1])">+ Nueva Evaluación</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>Fecha</th><th>Sala/Cama</th><th>Paciente</th><th>Escala</th><th>Puntaje</th><th>Interpretación</th></tr></thead>
+                        <tbody id="tbody-recientes"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 2. CALCULADORA DE ESCALAS -->
+            <section id="sec-calculadora" class="view">
+                {% if not acceso_calculadoras %}
+                <div class="card" style="text-align:center; padding:3rem 2rem; border:2px solid #dc2626;">
+                    <i class='bx bx-lock-alt' style="font-size:3.5rem; color:#dc2626;"></i>
+                    <h2 style="margin-top:1rem; color:#991b1b;">Tu periodo gratuito de {{ dias_free_default }} días ha finalizado</h2>
+                    <p style="color:#475569; max-width:560px; margin:0.75rem auto 1.75rem;">
+                        Para continuar utilizando las 7 calculadoras clínicas y guardar evaluaciones, selecciona un Plan de Pago.
+                    </p>
+                    <div class="grid-2" style="max-width:720px; margin:0 auto;">
+                        <div class="card" style="border:2px solid #0284c7;">
+                            <h3>Plan Mensual (30 días)</h3>
+                            <h1 style="color:#0284c7; margin:0.75rem 0;">Bs. {{ "%.2f"|format(precio_mensual) }}</h1>
+                            <p style="font-size:0.85rem; color:#64748b; margin-bottom:1rem;">Acceso ilimitado a todas las escalas clínicas y reportes PDF.</p>
+                            <button class="btn-primary" onclick="abrirModalPago('PLAN_MENSUAL', {{ precio_mensual }})">Pagar Plan Mensual</button>
+                        </div>
+                        <div class="card" style="border:2px solid #0f766e;">
+                            <h3>Plan Anual (365 días)</h3>
+                            <h1 style="color:#0f766e; margin:0.75rem 0;">Bs. {{ "%.2f"|format(precio_anual) }}</h1>
+                            <p style="font-size:0.85rem; color:#64748b; margin-bottom:1rem;">Ahorro anual + soporte prioritario hospitalario.</p>
+                            <button class="btn-primary" onclick="abrirModalPago('PLAN_ANUAL', {{ precio_anual }})">Pagar Plan Anual</button>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="grid-calc">
+                    <div class="card">
+                        <h3>1. Datos del Paciente (Autocompleta por CI)</h3>
+                        <div class="grid-2" style="margin-top:0.75rem;">
+                            <div class="form-group">
+                                <label>CI / Documento *</label>
+                                <input type="text" id="in-ci" placeholder="Ej: 8451230" onblur="autocompletarPaciente()">
+                            </div>
+                            <div class="form-group">
+                                <label>Nombre Completo *</label>
+                                <input type="text" id="in-nombre" placeholder="Nombre y apellidos">
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha Nacimiento *</label>
+                                <input type="date" id="in-fnac" value="1985-01-01">
+                            </div>
+                            <div class="form-group">
+                                <label>Sexo</label>
+                                <select id="in-sexo"><option value="M">Masculino</option><option value="F">Femenino</option></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Sala / Cama</label>
+                                <input type="text" id="in-cama" value="UCI - Cama 01">
+                            </div>
+                            <div class="form-group">
+                                <label>Diagnóstico de Ingreso</label>
+                                <input type="text" id="in-diag" placeholder="Ej: Post-operatorio / TCE">
+                            </div>
+                        </div>
+
+                        <h3 style="margin-top:1.25rem;">2. Seleccionar Escala Clínica</h3>
+                        <div class="scale-pills">
+                            <button type="button" class="pill-btn active" onclick="seleccionarEscala('GLASGOW', this)">Glasgow</button>
+                            <button type="button" class="pill-btn" onclick="seleccionarEscala('RAMSAY', this)">Ramsay</button>
+                            <button type="button" class="pill-btn" onclick="seleccionarEscala('RASS', this)">RASS</button>
+                            <button type="button" class="pill-btn" onclick="seleccionarEscala('BRADEN', this)">Braden</button>
+                            <button type="button" class="pill-btn" onclick="seleccionarEscala('NORTON', this)">Norton</button>
+                            <button type="button" class="pill-btn" onclick="seleccionarEscala('MORSE', this)">Morse (Caídas)</button>
+                            <button type="button" class="pill-btn" onclick="seleccionarEscala('EVA', this)">EVA (Dolor)</button>
+                        </div>
+
+                        <div id="contenedor-criterios"></div>
+
+                        <div class="form-group" style="margin-top:1rem;">
+                            <label>Observaciones de Enfermería / Médicas</label>
+                            <textarea id="in-obs" rows="2" placeholder="Notas clínicas adicionales..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="card result-sticky">
+                        <h3>Resultado Clínico</h3>
+                        <div id="box-alerta" class="score-banner VERDE">
+                            <strong id="lbl-escala">Escala de Coma de Glasgow</strong>
+                            <div class="score-val" id="lbl-puntaje">15</div>
+                            <strong id="lbl-interpretacion">Nivel de Conciencia Normal</strong>
+                        </div>
+                        <p id="lbl-resumen-criterios" style="font-size:0.83rem; color:#64748b; margin-bottom:1.25rem;"></p>
+                        <button class="btn-primary" onclick="registrarEvaluacion()"><i class='bx bx-save'></i> Guardar en SQL Server</button>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- 3. HISTORIAL Y FILTROS -->
+            <section id="sec-historial" class="view">
+                <div class="card">
+                    <div class="filter-row">
+                        <input type="text" id="busq-q" placeholder="Buscar por CI, paciente o cama..." onkeyup="refrescarHistorial()">
+                        <select id="busq-escala" onchange="refrescarHistorial()">
+                            <option value="TODAS">Todas las Escalas</option>
+                            <option value="GLASGOW">Glasgow</option>
+                            <option value="RAMSAY">Ramsay</option>
+                            <option value="RASS">RASS</option>
+                            <option value="BRADEN">Braden</option>
+                            <option value="NORTON">Norton</option>
+                            <option value="MORSE">Morse</option>
+                            <option value="EVA">EVA</option>
+                        </select>
+                        <select id="busq-riesgo" onchange="refrescarHistorial()">
+                            <option value="TODOS">Todos los Riesgos</option>
+                            <option value="VERDE">Bajo / Normal (Verde)</option>
+                            <option value="AMARILLO">Moderado (Amarillo)</option>
+                            <option value="ROJO">Alto / Crítico (Rojo)</option>
+                        </select>
+                        <button class="btn-sm btn-hist" onclick="limpiarFiltros()"><i class='bx bx-reset'></i> Limpiar</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>ID</th><th>Fecha</th><th>CI</th><th>Paciente</th><th>Escala</th><th>Puntaje</th><th>Resultado</th><th>Acciones</th></tr></thead>
+                        <tbody id="tbody-historial"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. PACIENTES -->
+            <section id="sec-pacientes" class="view">
+                <div class="card">
+                    <h3>Administración de Pacientes Hospitalizados</h3>
+                    <table style="margin-top:1rem;">
+                        <thead><tr><th>ID</th><th>CI</th><th>Paciente</th><th>Edad/Sexo</th><th>Sala/Cama</th><th>Diagnóstico</th><th>Eval.</th><th>Acciones BD</th></tr></thead>
+                        <tbody id="tbody-pacientes"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 5. GUÍA DE ESCALAS -->
+            <section id="sec-guia" class="view">
+                <div id="grid-catalogo-escalas" class="grid-2"></div>
+            </section>
+
+            <!-- 6. MI PLAN Y PAGOS (USUARIO COMÚN) -->
+            {% if rol == 'USUARIO_COMUN' %}
+            <section id="sec-suscripcion" class="view">
+                <div class="card">
+                    <h3>Estado de tu Cuenta: <span class="badge {{ 'VERDE' if acceso_calculadoras else 'ROJO' }}">{{ tipo_plan }}</span></h3>
+                    <p style="margin:0.75rem 0 1.5rem; color:#475569;">
+                        {% if acceso_calculadoras %}
+                            Tienes <strong>{{ dias_restantes }} días restantes</strong> de acceso completo a las calculadoras clínicas. Si adquieres un plan ahora, los días se acumularán a tu vigencia actual.
+                        {% else %}
+                            Tu periodo gratuito ha expirado. Elige un plan de pago para reactivar el acceso inmediato.
+                        {% endif %}
+                    </p>
+                    <div class="grid-2">
+                        <div class="card" style="border:2px solid #0284c7;">
+                            <h3>Plan Profesional Mensual</h3>
+                            <h1 style="color:#0284c7; margin:0.75rem 0;">Bs. {{ "%.2f"|format(precio_mensual) }} / mes</h1>
+                            <p style="font-size:0.88rem; color:#64748b; margin-bottom:1rem;">30 días de acceso total a las 7 calculadoras e historial clínico.</p>
+                            <button class="btn-primary" onclick="abrirModalPago('PLAN_MENSUAL', {{ precio_mensual }})">Pagar Plan Mensual</button>
+                        </div>
+                        <div class="card" style="border:2px solid #0f766e;">
+                            <h3>Plan Institucional Anual</h3>
+                            <h1 style="color:#0f766e; margin:0.75rem 0;">Bs. {{ "%.2f"|format(precio_anual) }} / año</h1>
+                            <p style="font-size:0.88rem; color:#64748b; margin-bottom:1rem;">365 días de acceso ilimitado y reportes PDF.</p>
+                            <button class="btn-primary" onclick="abrirModalPago('PLAN_ANUAL', {{ precio_anual }})">Pagar Plan Anual</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Mis Comprobantes y Pagos Realizados</h3>
+                    <table style="margin-top:1rem;">
+                        <thead><tr><th>Código Tx</th><th>Fecha</th><th>Plan</th><th>Monto</th><th>Método / Ref</th><th>Vigente Hasta</th><th>Recibo</th></tr></thead>
+                        <tbody id="tbody-mis-pagos"></tbody>
+                    </table>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- 7. GESTIÓN DE USUARIOS Y PLANES (ADMIN Y CEO) -->
+            {% if rol in ['ADMIN', 'CEO'] %}
+            <section id="sec-usuarios" class="view">
+                <div class="card">
+                    <h3>Registrar Nuevo Usuario del Sistema</h3>
+                    <form onsubmit="crearUsuarioAdmin(event)" style="margin-top:0.9rem;">
+                        <div class="grid-4" style="margin-bottom:0.5rem;">
+                            <div class="form-group"><label>Nombre Completo *</label><input type="text" id="new-u-nombre" required></div>
+                            <div class="form-group"><label>Usuario *</label><input type="text" id="new-u-user" required></div>
+                            <div class="form-group"><label>Contraseña *</label><input type="text" id="new-u-pass" value="1234" required></div>
+                            <div class="form-group">
+                                <label>Rol del Sistema *</label>
+                                <select id="new-u-rol">
+                                    <option value="USUARIO_COMUN">USUARIO_COMUN (Con Días Free)</option>
+                                    <option value="ADMIN">ADMIN</option>
+                                    <option value="CEO">CEO</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid-4" style="margin-bottom:0;">
+                            <div class="form-group"><label>Matrícula</label><input type="text" id="new-u-mat" value="MED-2026"></div>
+                            <div class="form-group"><label>Servicio</label><input type="text" id="new-u-serv" value="Medicina Interna"></div>
+                            <div class="form-group"><label>Días Free (si es común)</label><input type="number" id="new-u-dias" value="{{ dias_free_default }}"></div>
+                            <div class="form-group" style="justify-content:flex-end;"><button type="submit" class="btn-primary">+ Crear Usuario</button></div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Control de Usuarios, Roles y Suscripciones</h3>
+                    <table style="margin-top:1rem;">
+                        <thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Plan</th><th>Expiración / Días</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody id="tbody-usuarios-admin"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 8. AUDITORÍA DEL SISTEMA EN ARCHIVOS .TXT (ADMIN Y CEO) -->
+            <section id="sec-auditoria" class="view">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+                        <div>
+                            <h3>Logs de Auditoría del Sistema (Archivos .txt)</h3>
+                            <small style="color:#64748b;">Registro inmutable de accesos, evaluaciones, impresiones PDF, pagos y cambios administrativos.</small>
+                        </div>
+                        <button class="pill-btn active" onclick="descargarTxtActual()"><i class='bx bx-download'></i> Descargar .TXT</button>
+                    </div>
+
+                    <div class="filter-row">
+                        <select id="log-archivo" onchange="cargarLogsTxt()"></select>
+                        <select id="log-nivel" onchange="cargarLogsTxt()">
+                            <option value="TODOS">Todos los Niveles</option>
+                            <option value="INFO">INFO (Operaciones)</option>
+                            <option value="ADVERTENCIA">ADVERTENCIA (Alertas)</option>
+                            <option value="CRITICO">CRITICO (Eliminaciones / Cambios clave)</option>
+                        </select>
+                        <input type="text" id="log-q" placeholder="Filtrar por usuario, acción, IP o detalle..." onkeyup="cargarLogsTxt()">
+                    </div>
+
+                    <div id="visor-log-txt" class="log-console">Cargando registros de auditoría...</div>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- 9. PANEL EJECUTIVO CEO -->
+            {% if rol == 'CEO' %}
+            <section id="sec-ceo" class="view">
+                <div class="grid-4">
+                    <div class="kpi-box"><div class="kpi-icon ic-teal"><i class='bx bx-dollar-circle'></i></div><div><small>Ingresos Totales</small><h2 id="ceo-ingresos">Bs. 0.00</h2></div></div>
+                    <div class="kpi-box"><div class="kpi-icon ic-blue"><i class='bx bx-badge-check'></i></div><div><small>Planes de Pago Activos</small><h2 id="ceo-pagos">0</h2></div></div>
+                    <div class="kpi-box"><div class="kpi-icon ic-amber"><i class='bx bx-time'></i></div><div><small>Usuarios en Prueba Free</small><h2 id="ceo-free">0</h2></div></div>
+                    <div class="kpi-box"><div class="kpi-icon ic-red"><i class='bx bx-user-x'></i></div><div><small>Usuarios Free Expirados</small><h2 id="ceo-vencidos">0</h2></div></div>
+                </div>
+
+                <div class="grid-calc">
+                    <div class="card">
+                        <h3>Historial Global de Pagos y Suscripciones</h3>
+                        <table style="margin-top:1rem;">
+                            <thead><tr><th>Código Tx</th><th>Fecha</th><th>Usuario</th><th>Plan</th><th>Monto</th><th>Método</th></tr></thead>
+                            <tbody id="tbody-ceo-pagos"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <h3>Configuración Comercial (CEO)</h3>
+                        <p style="font-size:0.85rem; color:#64748b; margin:0.5rem 0 1rem;">Define los días gratuitos iniciales (X) y tarifas de suscripción.</p>
+                        <form onsubmit="guardarConfigCeo(event)">
+                            <div class="form-group"><label>Días de Prueba Gratuita (X días) *</label><input type="number" id="cfg-dias" min="1" max="90" required></div>
+                            <div class="form-group"><label>Precio Plan Mensual (Bs.) *</label><input type="number" step="0.01" id="cfg-mensual" required></div>
+                            <div class="form-group"><label>Precio Plan Anual (Bs.) *</label><input type="number" step="0.01" id="cfg-anual" required></div>
+                            <button type="submit" class="btn-primary">Guardar Configuración Global</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            {% endif %}
+        </main>
+    </div>
+
+    <!-- MODAL PASARELA DE PAGO SANDBOX (QR SIMPLE / TARJETA / TRANSFERENCIA) -->
+    <div id="modal-pago" class="modal-backdrop" onclick="if(event.target===this) this.style.display='none'">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem; margin-bottom:1rem;">
+                <div>
+                    <h3 style="color:#0f766e;"><i class='bx bx-shield-check'></i> Pasarela de Suscripción MedCore (Sandbox)</h3>
+                    <small id="pago-subtitulo" style="color:#64748b;">Plan Seleccionado</small>
+                </div>
+                <button onclick="document.getElementById('modal-pago').style.display='none'" style="border:none; background:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+
+            <form onsubmit="confirmarPagoModal(event)">
+                <input type="hidden" id="pago-plan-codigo">
+                <div class="grid-2">
+                    <div class="form-group">
+                        <label>Nombre / Razón Social (Recibo) *</label>
+                        <input type="text" id="pago-titular" value="{{ usuario }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>NIT / CI para Comprobante *</label>
+                        <input type="text" id="pago-nit" value="{{ matricula }}" required>
+                    </div>
+                </div>
+
+                <label>Selecciona Método de Pago:</label>
+                <div class="pay-method-tabs">
+                    <button type="button" class="pay-tab active" onclick="cambiarMetodoPago('QR_SIMPLE', this)"><i class='bx bx-qr'></i> QR Simple</button>
+                    <button type="button" class="pay-tab" onclick="cambiarMetodoPago('TARJETA', this)"><i class='bx bx-credit-card'></i> Tarjeta</button>
+                    <button type="button" class="pay-tab" onclick="cambiarMetodoPago('TRANSFERENCIA', this)"><i class='bx bx-transfer'></i> Transferencia</button>
+                </div>
+
+                <!-- PANEL QR SIMPLE -->
+                <div id="panel-metodo-QR_SIMPLE" style="text-align:center; background:#f8fafc; padding:1rem; border-radius:10px; border:1px dashed #0f766e; margin-bottom:1rem;">
+                    <img id="img-qr-pago" src="" alt="QR de Pago" style="width:165px; height:165px; border-radius:8px; background:white; padding:6px; border:1px solid #cbd5e1;">
+                    <p style="font-size:0.84rem; margin-top:0.5rem; color:#0f172a;">Escanea con la App de tu Banco (QR Simple Sandbox)</p>
+                    <small id="lbl-qr-ref" style="color:#0f766e; font-weight:700;"></small>
+                </div>
+
+                <!-- PANEL TARJETA -->
+                <div id="panel-metodo-TARJETA" style="display:none; background:#f8fafc; padding:1rem; border-radius:10px; margin-bottom:1rem;">
+                    <div class="form-group">
+                        <label>Número de Tarjeta (16 dígitos) *</label>
+                        <input type="text" id="pago-tarjeta-num" maxlength="19" placeholder="4532 0151 1283 0366">
+                    </div>
+                    <div class="grid-2" style="margin-bottom:0;">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Vencimiento (MM/AA) *</label>
+                            <input type="text" id="pago-tarjeta-exp" maxlength="5" placeholder="09/29">
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label>Código CVV *</label>
+                            <input type="password" id="pago-tarjeta-cvv" maxlength="4" placeholder="123">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL TRANSFERENCIA -->
+                <div id="panel-metodo-TRANSFERENCIA" style="display:none; background:#f8fafc; padding:1rem; border-radius:10px; margin-bottom:1rem;">
+                    <p style="font-size:0.83rem; color:#334155; margin-bottom:0.65rem;">
+                        <strong>Cuenta Corriente MedCore SRL:</strong> Banco Unión N° 1-000004829104
+                    </p>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>N° de Comprobante / Operación Bancaria *</label>
+                        <input type="text" id="pago-trans-ref" placeholder="Ej: OP-994821">
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-confirmar-pago" class="btn-primary">Confirmar Pago</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL COMPROBANTE / RECIBO DE PAGO -->
+    <div id="modal-recibo" class="modal-backdrop" onclick="if(event.target===this) cerrarReciboYRecargar()">
+        <div class="modal-box">
+            <div class="print-header">
+                <div>
+                    <h3 style="color:#0f766e;">COMPROBANTE DE SUSCRIPCIÓN</h3>
+                    <small style="color:#64748b;">MedCore Plataforma Clínica</small>
+                </div>
+                <span class="badge VERDE">PAGADO</span>
+            </div>
+            <div id="contenido-recibo" style="font-size:0.9rem; line-height:1.7;"></div>
+            <div class="no-print" style="display:flex; gap:0.75rem; margin-top:1.25rem;">
+                <button class="btn-primary" onclick="imprimirReciboPago()"><i class='bx bx-printer'></i> Imprimir Recibo</button>
+                <button class="btn-primary" style="background:#0284c7;" onclick="cerrarReciboYRecargar()">Continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALLE DE EVALUACIÓN + IMPRESIÓN PDF -->
+    <div id="modal-ficha" class="modal-backdrop" onclick="if(event.target===this) this.style.display='none'">
+        <div class="modal-box" id="area-impresion">
+            <div class="print-header">
+                <div>
+                    <h3 style="color:#0f766e;">MEDCORE HOSPITAL | REPORTE CLÍNICO</h3>
+                    <small style="color:#64748b;">Sistema de Valoración y Escalas Clínicas</small>
+                </div>
+                <button class="no-print" onclick="document.getElementById('modal-ficha').style.display='none'" style="border:none; background:none; font-size:1.6rem; cursor:pointer;">&times;</button>
+            </div>
+            <div id="contenido-modal"></div>
+            <div class="no-print" style="display:flex; gap:0.75rem; margin-top:1.25rem;">
+                <button class="btn-primary" onclick="imprimirFichaClinica()"><i class='bx bx-printer'></i> Imprimir / Guardar PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR PACIENTE -->
+    <div id="modal-editar-paciente" class="modal-backdrop" onclick="if(event.target===this) this.style.display='none'">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h3>Editar Datos del Paciente</h3>
+                <button onclick="document.getElementById('modal-editar-paciente').style.display='none'" style="border:none; background:none; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <form onsubmit="guardarEdicionPaciente(event)">
+                <input type="hidden" id="edit-pac-id">
+                <div class="grid-2">
+                    <div class="form-group"><label>CI / Documento *</label><input type="text" id="edit-pac-ci" required></div>
+                    <div class="form-group"><label>Nombre Completo *</label><input type="text" id="edit-pac-nombre" required></div>
+                    <div class="form-group"><label>Fecha Nacimiento *</label><input type="date" id="edit-pac-fnac" required></div>
+                    <div class="form-group"><label>Sexo</label><select id="edit-pac-sexo"><option value="M">Masculino</option><option value="F">Femenino</option></select></div>
+                    <div class="form-group"><label>Sala / Cama</label><input type="text" id="edit-pac-cama" required></div>
+                    <div class="form-group"><label>Diagnóstico de Ingreso</label><input type="text" id="edit-pac-diag"></div>
+                </div>
+                <button type="submit" class="btn-primary" style="margin-top:0.5rem;"><i class='bx bx-check-circle'></i> Actualizar en SQL Server</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
